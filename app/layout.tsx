@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { auth, signOut } from "@/auth";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,11 +15,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Job Application Tracker",
-  description: "Track and manage your job applications.",
+  title: "CareerLaunch",
+  description: "Search jobs, save opportunities, and track every application.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const session = await auth();
+  const user = session?.user;
+
   return (
     <html
       lang="en"
@@ -31,30 +35,50 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             aria-label="Main navigation"
             className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4"
           >
-            {/* Click the application name to return home. */}
             <Link
               href="/"
-              aria-label="Job Application Tracker home"
+              aria-label="CareerLaunch home"
               className="text-lg font-semibold tracking-tight"
             >
-              Job Application Tracker
+              CareerLaunch
             </Link>
 
-            <div className="flex items-center gap-5 text-sm font-medium">
-              <Link
-                href="/applications"
-                className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
-              >
-                Applications
-              </Link>
+            {/* Links and account info appear only when signed in. */}
+            {user && (
+              <div className="flex flex-wrap items-center gap-5 text-sm font-medium">
+                <Link
+                  href="/applications"
+                  className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                >
+                  Applications
+                </Link>
 
-              <Link
-                href="/applications/new"
-                className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-800"
-              >
-                + Add application
-              </Link>
-            </div>
+                <Link
+                  href="/applications/new"
+                  className="rounded-md bg-blue-700 px-3 py-2 text-white hover:bg-blue-800"
+                >
+                  + Add application
+                </Link>
+
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  {user.name ?? user.email}
+                </span>
+
+                <form
+                  action={async () => {
+                    "use server";
+                    await signOut({ redirectTo: "/" });
+                  }}
+                >
+                  <button
+                    type="submit"
+                    className="rounded-md border border-zinc-300 px-3 py-2 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  >
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            )}
           </nav>
         </header>
 
