@@ -46,6 +46,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             {/* Links and account info appear only when signed in. */}
             {user && (
               <div className="flex flex-wrap items-center gap-5 text-sm font-medium">
+                                <Link
+                  href="/jobs"
+                  className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                >
+                  Find jobs
+                </Link>
+
                 <Link
                   href="/applications"
                   className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"

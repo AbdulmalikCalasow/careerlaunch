@@ -1,9 +1,21 @@
 import { connectToDatabase } from "./db";
-import type { Application } from "./definitions";
+import type { Application, ApplicationStatus } from "./definitions";
 import ApplicationModel from "./models";
 import { isValidObjectId } from "./utils";
 import { getUserId } from "./session";
 
+export const APPLICATIONS_PER_PAGE = 10;
+
+type ApplicationsPageOptions = {
+  q?: string;
+  status?: ApplicationStatus | "All";
+  page?: number;
+};
+
+// Escape user text so it is matched literally in a regex.
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 // Get all applications for the signed-in user, newest first.
 export async function getApplications(): Promise<Application[]> {
@@ -27,6 +39,57 @@ export async function getApplications(): Promise<Application[]> {
   }));
 }
 
+// Get one page of the signed-in user's applications, with search and status filter.
+export async function getApplicationsPage({
+  q = "",
+  status = "All",
+  page = 1,
+}: ApplicationsPageOptions = {}) {
+  const empty = {
+    applications: [] as Application[],
+    total: 0,
+    totalPages: 1,
+    page: 1,
+  };
+
+  const userId = await getUserId();
+  if (!userId) return empty;
+
+  await connectToDatabase();
+
+  const filter: Record<string, unknown> = { userId };
+  if (status !== "All") filter.status = status;
+
+  const term = q.trim().slice(0, 100);
+  if (term) {
+    const regex = new RegExp(escapeRegex(term), "i");
+    filter.$or = [{ company: regex }, { position: regex }, { notes: regex }];
+  }
+
+  const total = await ApplicationModel.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / APPLICATIONS_PER_PAGE));
+  const currentPage = Math.min(Math.max(1, Math.floor(page) || 1), totalPages);
+
+  const results = await ApplicationModel.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .skip((currentPage - 1) * APPLICATIONS_PER_PAGE)
+    .limit(APPLICATIONS_PER_PAGE)
+    .lean();
+
+  return {
+    applications: results.map((application) => ({
+      id: application._id.toString(),
+      company: application.company,
+      position: application.position,
+      status: application.status,
+      dateApplied: application.dateApplied.toISOString().slice(0, 10),
+      notes: application.notes ?? "",
+    })),
+    total,
+    totalPages,
+    page: currentPage,
+  };
+}
 
 // Get one application by its database ID, only if the user owns it.
 export async function getApplicationById(

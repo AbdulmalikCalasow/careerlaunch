@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ApplicationList from "../ui/components/application-list";
-import { getApplications } from "../lib/data";
+import { getApplicationsPage } from "../lib/data";
 import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
@@ -9,19 +9,34 @@ import {
 type ApplicationsPageProps = {
   searchParams: Promise<{
     status?: string | string[];
+    q?: string | string[];
+    page?: string | string[];
   }>;
 };
 
-// Fetch applications and read the requested status filter.
+// Take the first value if a query parameter is repeated.
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+// Fetch one page of applications using the URL's search, status, and page.
 export default async function ApplicationsPage({
   searchParams,
 }: ApplicationsPageProps) {
-  const { status } = await searchParams;
-  const applications = await getApplications();
+  const params = await searchParams;
+  const status = first(params.status);
+  const q = first(params.q) ?? "";
+  const requestedPage = Number(first(params.page)) || 1;
 
   // Accept only recognized statuses; otherwise show everything.
   const initialStatus: ApplicationStatus | "All" =
     APPLICATION_STATUSES.find((value) => value === status) ?? "All";
+
+  const { applications, total, totalPages, page } = await getApplicationsPage({
+    q,
+    status: initialStatus,
+    page: requestedPage,
+  });
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-10">
@@ -40,11 +55,12 @@ export default async function ApplicationsPage({
         Add application
       </Link>
 
-      {/* Reset the filter state when the requested status changes. */}
       <ApplicationList
-        key={initialStatus}
         applications={applications}
         initialStatus={initialStatus}
+        total={total}
+        page={page}
+        totalPages={totalPages}
       />
     </main>
   );
