@@ -7,6 +7,7 @@ import { APPLICATION_LIMITS, getTodayDate } from "./validation";
 
 // Define the database fields.
 interface ApplicationRecord {
+  userId: string;
   company: string;
   position: string;
   status: ApplicationStatus;
@@ -19,6 +20,11 @@ interface ApplicationRecord {
 // Define the application schema.
 const applicationSchema = new Schema<ApplicationRecord>(
   {
+    userId: {
+      type: String,
+      required: [true, "User is required."],
+      index: true,
+    },
     company: {
       type: String,
       trim: true,

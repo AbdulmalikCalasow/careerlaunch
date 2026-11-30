@@ -2,12 +2,17 @@ import { connectToDatabase } from "./db";
 import type { Application } from "./definitions";
 import ApplicationModel from "./models";
 import { isValidObjectId } from "./utils";
+import { getUserId } from "./session";
 
-// Get all applications, newest first.
+
+// Get all applications for the signed-in user, newest first.
 export async function getApplications(): Promise<Application[]> {
+  const userId = await getUserId();
+  if (!userId) return [];
+
   await connectToDatabase();
 
-  const applications = await ApplicationModel.find({})
+  const applications = await ApplicationModel.find({ userId })
     .sort({ createdAt: -1, _id: -1 })
     .lean();
 
@@ -22,7 +27,8 @@ export async function getApplications(): Promise<Application[]> {
   }));
 }
 
-// Get one application by its database ID.
+
+// Get one application by its database ID, only if the user owns it.
 export async function getApplicationById(
   id: string
 ): Promise<Application | null> {
@@ -31,9 +37,15 @@ export async function getApplicationById(
     return null;
   }
 
+  const userId = await getUserId();
+  if (!userId) return null;
+
   await connectToDatabase();
 
-  const application = await ApplicationModel.findById(id).lean();
+  const application = await ApplicationModel.findOne({
+    _id: id,
+    userId,
+  }).lean();
 
   if (!application) {
     return null;

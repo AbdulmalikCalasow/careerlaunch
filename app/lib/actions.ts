@@ -11,6 +11,8 @@ import {
   type ApplicationFormValues,
 } from "./validation";
 import { isValidObjectId } from "./utils";
+import { getUserId } from "./session";
+
 
 // Define the information returned when submission fails.
 export type ApplicationFormState = {
@@ -18,6 +20,7 @@ export type ApplicationFormState = {
   message?: string;
   values?: ApplicationFormValues;
 };
+
 
 // Validate and save a new application.
 export async function createApplication(
@@ -48,10 +51,15 @@ export async function createApplication(
     };
   }
 
+  // Require a signed-in user.
+  const userId = await getUserId();
+  if (!userId) redirect("/");
+
   try {
     await connectToDatabase();
 
     await ApplicationModel.create({
+      userId,
       company: result.data.company,
       position: result.data.position,
       status: result.data.status as ApplicationStatus,
@@ -73,7 +81,8 @@ export async function createApplication(
   redirect("/applications");
 }
 
-// Validate and update an existing application.
+
+// Validate and update an existing application owned by the user.
 export async function updateApplication(
   id: string,
   _previousState: ApplicationFormState,
@@ -111,12 +120,16 @@ export async function updateApplication(
     };
   }
 
+  // Require a signed-in user.
+  const userId = await getUserId();
+  if (!userId) redirect("/");
+
   try {
     await connectToDatabase();
 
-    // Update only the editable fields and run schema validation.
-    const application = await ApplicationModel.findByIdAndUpdate(
-      id,
+    // Update only a record this user owns, and run schema validation.
+    const application = await ApplicationModel.findOneAndUpdate(
+      { _id: id, userId },
       {
         company: result.data.company,
         position: result.data.position,
@@ -150,12 +163,14 @@ export async function updateApplication(
   redirect(`/applications/${id}`);
 }
 
+
 // Define the message returned when deletion cannot be completed.
 export type DeleteApplicationState = {
   message?: string;
 };
 
-// Delete an existing application after the user confirms in the interface.
+
+// Delete an application owned by the user.
 export async function deleteApplication(
   id: string,
   _previousState: DeleteApplicationState,
@@ -168,21 +183,25 @@ export async function deleteApplication(
     };
   }
 
+  // Require a signed-in user.
+  const userId = await getUserId();
+  if (!userId) redirect("/");
+
   try {
-    // Reuse the existing database connection.
     await connectToDatabase();
 
-    // Remove the application matching this ID.
-    const application = await ApplicationModel.findByIdAndDelete(id);
+    // Remove the application only if this user owns it.
+    const application = await ApplicationModel.findOneAndDelete({
+      _id: id,
+      userId,
+    });
 
-    // Explain when the application has already been removed.
     if (!application) {
       return {
         message: "This application no longer exists.",
       };
     }
   } catch (error) {
-    // Log the technical error on the server, not in the interface.
     console.error("Failed to delete application:", error);
 
     return {
@@ -194,8 +213,6 @@ export async function deleteApplication(
   revalidatePath("/applications");
   revalidatePath(`/applications/${id}`);
 
-  // Return to the list after successful deletion.
   // Keep redirect outside try/catch, just like the other actions.
   redirect("/applications");
 }
-
