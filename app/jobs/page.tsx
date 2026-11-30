@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { searchJobs } from "../lib/adzuna";
+import { getSavedJobUrls } from "../lib/data";
 import { getUserId } from "../lib/session";
+import SaveJobButton from "../ui/components/save-job-button";
 
 type JobsPageProps = {
   searchParams: Promise<{
@@ -18,7 +20,7 @@ function first(value: string | string[] | undefined) {
 function formatSalary(min: number | null, max: number | null) {
   if (!min && !max) return null;
   const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-  if (min && max) return `${fmt(min)} – ${fmt(max)}`;
+  if (min && max) return `${fmt(min)} \u2013 ${fmt(max)}`;
   return fmt((min ?? max) as number);
 }
 
@@ -42,6 +44,9 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
     where,
     page: requestedPage,
   });
+
+  // Links this user already saved, so the button shows "Saved".
+  const savedUrls = new Set(await getSavedJobUrls());
 
   // Build a link that keeps the current search.
   function pageHref(target: number) {
@@ -149,12 +154,20 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
                     </h2>
                     <p>
                       {job.company}
-                      {job.location ? ` · ${job.location}` : ""}
+                      {job.location ? ` \u00b7 ${job.location}` : ""}
                     </p>
                     {salary && <p className="text-sm">{salary}</p>}
                     <p className="line-clamp-3 text-sm text-zinc-600 dark:text-zinc-400">
                       {job.description}
                     </p>
+                    {job.url && (
+                      <SaveJobButton
+                        company={job.company}
+                        position={job.title}
+                        jobUrl={job.url}
+                        alreadySaved={savedUrls.has(job.url)}
+                      />
+                    )}
                   </li>
                 );
               })}

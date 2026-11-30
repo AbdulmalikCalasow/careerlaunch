@@ -1,5 +1,6 @@
 // List the allowed statuses.
 export const APPLICATION_STATUSES = [
+  "Saved",
   "Applied",
   "Interview",
   "Offer",
@@ -17,4 +18,5 @@ export type Application = {
   status: ApplicationStatus;
   dateApplied: string;
   notes?: string;
+  jobUrl?: string;
 };

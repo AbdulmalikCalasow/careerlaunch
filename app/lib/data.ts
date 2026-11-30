@@ -36,6 +36,7 @@ export async function getApplications(): Promise<Application[]> {
     status: application.status,
     dateApplied: application.dateApplied.toISOString().slice(0, 10),
     notes: application.notes ?? "",
+    jobUrl: application.jobUrl ?? "",
   }));
 }
 
@@ -84,6 +85,7 @@ export async function getApplicationsPage({
       status: application.status,
       dateApplied: application.dateApplied.toISOString().slice(0, 10),
       notes: application.notes ?? "",
+      jobUrl: application.jobUrl ?? "",
     })),
     total,
     totalPages,
@@ -122,5 +124,23 @@ export async function getApplicationById(
     status: application.status,
     dateApplied: application.dateApplied.toISOString().slice(0, 10),
     notes: application.notes ?? "",
+    jobUrl: application.jobUrl ?? "",
   };
+}
+
+// Get the job links this user already saved, to avoid duplicates.
+export async function getSavedJobUrls(): Promise<string[]> {
+  const userId = await getUserId();
+  if (!userId) return [];
+
+  await connectToDatabase();
+
+  const saved = await ApplicationModel.find({
+    userId,
+    jobUrl: { $ne: "" },
+  })
+    .select("jobUrl")
+    .lean();
+
+  return saved.map((application) => application.jobUrl);
 }

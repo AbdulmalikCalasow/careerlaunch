@@ -13,6 +13,7 @@ interface ApplicationRecord {
   status: ApplicationStatus;
   dateApplied: Date;
   notes: string;
+  jobUrl: string; 
   createdAt: Date;
   updatedAt: Date;
 }
@@ -69,6 +70,18 @@ const applicationSchema = new Schema<ApplicationRecord>(
         APPLICATION_LIMITS.notes,
         "Notes cannot exceed 2000 characters.",
       ],
+    },
+    jobUrl: {
+      type: String,
+      trim: true,
+      default: "",
+      maxlength: [500, "Job URL cannot exceed 500 characters."],
+      validate: {
+        // Allow empty, or an http(s) link only.
+        validator: (value: string): boolean =>
+          value === "" || /^https?:\/\//i.test(value),
+        message: "Job URL must start with http:// or https://.",
+      },
     },
   },
   {
