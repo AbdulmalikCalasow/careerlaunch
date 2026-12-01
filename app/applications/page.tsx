@@ -58,6 +58,7 @@ export default async function ApplicationsPage({
       <ApplicationList
         applications={applications}
         initialStatus={initialStatus}
+        q={q}
         total={total}
         page={page}
         totalPages={totalPages}
