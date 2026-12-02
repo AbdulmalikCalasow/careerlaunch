@@ -1,6 +1,6 @@
 import Link from "next/link";
+import ApplicationFilters from "./application-filters";
 import {
-  APPLICATION_STATUSES,
   type Application,
   type ApplicationStatus,
 } from "../../lib/definitions";
@@ -31,59 +31,13 @@ export default function ApplicationList({
     return `/applications?${params.toString()}`;
   }
 
-  const inputClass =
-    "rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
   const linkButton =
     "rounded-md border border-zinc-300 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800";
 
   return (
     <section className="space-y-4">
-      <form
-        action="/applications"
-        method="get"
-        className="flex flex-wrap items-center gap-3"
-      >
-        <label htmlFor="search" className="sr-only">
-          Search applications
-        </label>
-        <input
-          id="search"
-          name="q"
-          type="search"
-          defaultValue={q}
-          placeholder="Search company, position, notes"
-          className={`${inputClass} min-w-64 flex-1`}
-        />
-
-        <label htmlFor="status-filter" className="font-medium">
-          Status:
-        </label>
-        <select
-          id="status-filter"
-          name="status"
-          defaultValue={initialStatus}
-          className={inputClass}
-        >
-          <option value="All">All statuses</option>
-          {APPLICATION_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {status}
-            </option>
-          ))}
-        </select>
-
-        <button
-          type="submit"
-          className="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800"
-        >
-          Apply
-        </button>
-        {(q || initialStatus !== "All") && (
-          <Link href="/applications" className={linkButton}>
-            Clear
-          </Link>
-        )}
-      </form>
+      {/* Search box and status filter (client component with debounce) */}
+      <ApplicationFilters q={q} initialStatus={initialStatus} />
 
       <p
         aria-live="polite"
