@@ -1,8 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { searchJobs } from "../lib/adzuna";
-import { getSavedJobUrls } from "../lib/data";
 import { getUserId } from "../lib/session";
-import SaveJobButton from "../ui/components/save-job-button";
+import JobResults from "../ui/components/job-results";
 
 type JobsPageProps = {
   searchParams: Promise<{
@@ -17,11 +16,19 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatSalary(min: number | null, max: number | null) {
-  if (!min && !max) return null;
-  const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-  if (min && max) return `${fmt(min)} \u2013 ${fmt(max)}`;
-  return fmt((min ?? max) as number);
+// Grey placeholder cards shown while Adzuna results load
+function ResultsSkeleton() {
+  return (
+    <ul className="space-y-4" aria-hidden="true">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <li key={i} className="space-y-3 rounded-lg border border-zinc-300 p-6 dark:border-zinc-700">
+          <div className="h-5 w-2/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+          <div className="h-4 w-1/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+          <div className="h-4 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 // Sets the browser tab title
@@ -42,24 +49,6 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
   const where = first(params.where) ?? "";
   const requestedPage = Number(first(params.page)) || 1;
 
-  const { jobs, total, totalPages, page, error } = await searchJobs({
-    what,
-    where,
-    page: requestedPage,
-  });
-
-  // Links this user already saved, so the button shows "Saved".
-  const savedUrls = new Set(await getSavedJobUrls());
-
-  // Build a link that keeps the current search.
-  function pageHref(target: number) {
-    const query = new URLSearchParams();
-    if (what) query.set("what", what);
-    if (where) query.set("where", where);
-    query.set("page", String(target));
-    return `/jobs?${query.toString()}`;
-  }
-
   const inputClass =
     "rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
   const linkButton =
@@ -74,11 +63,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
         </p>
       </header>
 
-      <form
-        action="/jobs"
-        method="get"
-        className="flex flex-wrap items-center gap-3"
-      >
+      <form action="/jobs" method="get" className="flex flex-wrap items-center gap-3">
         <label htmlFor="what" className="sr-only">
           Job title or keywords
         </label>
@@ -116,93 +101,13 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
         )}
       </form>
 
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-300 p-6 text-red-700 dark:border-red-800 dark:text-red-300"
-        >
-          {error}
-        </p>
-      ) : (
-        <>
-          <p
-            aria-live="polite"
-            className="text-sm text-zinc-600 dark:text-zinc-400"
-          >
-            {total.toLocaleString("en-US")} jobs found
-          </p>
-
-          {jobs.length === 0 ? (
-            <p className="rounded-lg border border-zinc-300 p-6 dark:border-zinc-700">
-              No jobs match your search.
-            </p>
-          ) : (
-            <ul className="space-y-4">
-              {jobs.map((job) => {
-                const salary = formatSalary(job.salaryMin, job.salaryMax);
-                return (
-                  <li
-                    key={job.id}
-                    className="space-y-2 rounded-lg border border-zinc-300 p-6 shadow-md dark:border-zinc-700"
-                  >
-                    <h2 className="text-xl font-semibold">
-                      <a
-                        href={job.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:underline"
-                      >
-                        {job.title}
-                      </a>
-                    </h2>
-                    <p>
-                      {job.company}
-                      {job.location ? ` \u00b7 ${job.location}` : ""}
-                    </p>
-                    {salary && <p className="text-sm">{salary}</p>}
-                    <p className="line-clamp-3 text-sm text-zinc-600 dark:text-zinc-400">
-                      {job.description}
-                    </p>
-                    {job.url && (
-                      <SaveJobButton
-                        company={job.company}
-                        position={job.title}
-                        jobUrl={job.url}
-                        alreadySaved={savedUrls.has(job.url)}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {totalPages > 1 && (
-            <nav
-              aria-label="Pagination"
-              className="flex items-center justify-between"
-            >
-              {page > 1 ? (
-                <Link href={pageHref(page - 1)} className={linkButton}>
-                  Previous
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="text-sm">
-                Page {page} of {totalPages}
-              </span>
-              {page < totalPages ? (
-                <Link href={pageHref(page + 1)} className={linkButton}>
-                  Next
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-          )}
-        </>
-      )}
+      {/* The key makes the skeleton show again on every new search or page */}
+      <Suspense
+        key={`${what}|${where}|${requestedPage}`}
+        fallback={<ResultsSkeleton />}
+      >
+        <JobResults what={what} where={where} requestedPage={requestedPage} />
+      </Suspense>
 
       <p className="text-xs text-zinc-500">Jobs by Adzuna</p>
     </main>
