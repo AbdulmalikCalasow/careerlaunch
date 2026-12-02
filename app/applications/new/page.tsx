@@ -1,5 +1,8 @@
 import ApplicationForm from "../../ui/components/application-form";
 
+// Sets the browser tab title to "Add Application | CareerLaunch"
+export const metadata = { title: "Add Application" };
+
 export default function NewApplicationPage() {
   return (
     <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">

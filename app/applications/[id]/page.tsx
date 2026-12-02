@@ -9,6 +9,9 @@ type ApplicationDetailsPageProps = {
   params: Promise<{ id: string }>;
 };
 
+// Sets the browser tab title
+export const metadata = { title: "Application Details" };
+
 // Fetch and display one application.
 export default async function ApplicationDetailsPage({
   params,

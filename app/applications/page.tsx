@@ -19,6 +19,8 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+export const metadata = { title: "My Applications" };
+
 // Fetch one page of applications using the URL's search, status, and page.
 export default async function ApplicationsPage({
   searchParams,

@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CareerLaunch",
-  description: "Search jobs, save opportunities, and track every application.",
+  title: { default: "CareerLaunch", template: "%s | CareerLaunch" },
+  description: "Search jobs and track your applications in one place.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

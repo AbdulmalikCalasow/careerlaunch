@@ -24,6 +24,9 @@ function formatSalary(min: number | null, max: number | null) {
   return fmt((min ?? max) as number);
 }
 
+// Sets the browser tab title
+export const metadata = { title: "Jobs" };
+
 export default async function JobsPage({ searchParams }: JobsPageProps) {
   const userId = await getUserId();
   if (!userId) {
