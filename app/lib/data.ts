@@ -37,6 +37,10 @@ export async function getApplications(): Promise<Application[]> {
     dateApplied: application.dateApplied.toISOString().slice(0, 10),
     notes: application.notes ?? "",
     jobUrl: application.jobUrl ?? "",
+    // Send the follow-up date as YYYY-MM-DD, or empty if none.
+    followUpDate: application.followUpDate
+      ? application.followUpDate.toISOString().slice(0, 10)
+      : "",
   }));
 }
 
@@ -86,6 +90,10 @@ export async function getApplicationsPage({
       dateApplied: application.dateApplied.toISOString().slice(0, 10),
       notes: application.notes ?? "",
       jobUrl: application.jobUrl ?? "",
+      // Send the follow-up date as YYYY-MM-DD, or empty if none.
+      followUpDate: application.followUpDate
+      ? application.followUpDate.toISOString().slice(0, 10)
+      : "",
     })),
     total,
     totalPages,
@@ -125,6 +133,10 @@ export async function getApplicationById(
     dateApplied: application.dateApplied.toISOString().slice(0, 10),
     notes: application.notes ?? "",
     jobUrl: application.jobUrl ?? "",
+    // Send the follow-up date as YYYY-MM-DD, or empty if none.
+    followUpDate: application.followUpDate
+      ? application.followUpDate.toISOString().slice(0, 10)
+      : "",
   };
 }
 

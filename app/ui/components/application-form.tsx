@@ -191,6 +191,33 @@ export default function ApplicationForm({
         )}
       </div>
 
+            {/* Optional follow-up date and its validation error. */}
+      <div className="space-y-2">
+        <label htmlFor="followUpDate" className="block font-medium">
+          Follow-up date (optional)
+        </label>
+
+        {/* Show the submitted date or the existing application's date. */}
+        <input
+          id="followUpDate"
+          name="followUpDate"
+          type="date"
+          defaultValue={values?.followUpDate ?? ""}
+          aria-invalid={Boolean(state.errors?.followUpDate)}
+          aria-describedby={
+            state.errors?.followUpDate ? "follow-up-date-error" : undefined
+          }
+          className={inputClassName}
+        />
+
+        {/* Only display this message when a follow-up date error was returned. */}
+        {state.errors?.followUpDate && (
+          <p id="follow-up-date-error" className={errorClassName}>
+            {state.errors.followUpDate}
+          </p>
+        )}
+      </div>
+
       {/* Optional notes field and its validation error. */}
       <div className="space-y-2">
         <label htmlFor="notes" className="block font-medium">

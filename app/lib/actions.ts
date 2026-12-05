@@ -39,6 +39,7 @@ export async function createApplication(
     status: getText("status"),
     dateApplied: getText("dateApplied"),
     notes: getText("notes"),
+    followUpDate: getText("followUpDate"),
   };
 
   const result = validateApplication(values);
@@ -67,6 +68,10 @@ export async function createApplication(
         `${result.data.dateApplied}T00:00:00.000Z`
       ),
       notes: result.data.notes,
+      // Save the follow-up date only when one was entered.
+      followUpDate: result.data.followUpDate
+        ? new Date(`${result.data.followUpDate}T00:00:00.000Z`)
+        : undefined,
     });
   } catch (error) {
     console.error("Failed to create application:", error);
@@ -107,6 +112,7 @@ export async function updateApplication(
     status: getText("status"),
     dateApplied: getText("dateApplied"),
     notes: getText("notes"),
+    followUpDate: getText("followUpDate"),
   };
 
   const result = validateApplication(values);
@@ -130,15 +136,34 @@ export async function updateApplication(
     // Update only a record this user owns, and run schema validation.
     const application = await ApplicationModel.findOneAndUpdate(
       { _id: id, userId },
-      {
-        company: result.data.company,
-        position: result.data.position,
-        status: result.data.status as ApplicationStatus,
-        dateApplied: new Date(
-          `${result.data.dateApplied}T00:00:00.000Z`
-        ),
-        notes: result.data.notes,
-      },
+            result.data.followUpDate
+        ? {
+            $set: {
+              company: result.data.company,
+              position: result.data.position,
+              status: result.data.status as ApplicationStatus,
+              dateApplied: new Date(
+                `${result.data.dateApplied}T00:00:00.000Z`
+              ),
+              notes: result.data.notes,
+              followUpDate: new Date(
+                `${result.data.followUpDate}T00:00:00.000Z`
+              ),
+            },
+          }
+        : {
+            $set: {
+              company: result.data.company,
+              position: result.data.position,
+              status: result.data.status as ApplicationStatus,
+              dateApplied: new Date(
+                `${result.data.dateApplied}T00:00:00.000Z`
+              ),
+              notes: result.data.notes,
+            },
+            // Clear the date when the field is left empty.
+            $unset: { followUpDate: 1 },
+          },
       { runValidators: true }
     );
 

@@ -13,6 +13,7 @@ export type ApplicationFormValues = {
   position: string;
   status: string;
   dateApplied: string;
+  followUpDate: string;
   notes: string;
 };
 
@@ -52,6 +53,7 @@ export function validateApplication(values: ApplicationFormValues) {
     position: values.position.trim(),
     status: values.status.trim(),
     dateApplied: values.dateApplied.trim(),
+    followUpDate: values.followUpDate.trim(),
     notes: values.notes.trim(),
   };
 
@@ -83,6 +85,11 @@ export function validateApplication(values: ApplicationFormValues) {
 
   if (data.notes.length > APPLICATION_LIMITS.notes) {
     errors.notes = "Notes cannot exceed 2000 characters.";
+  }
+
+    // Follow-up date is optional, but must be a real date when entered.
+  if (data.followUpDate && !isValidDate(data.followUpDate)) {
+    errors.followUpDate = "Enter a valid follow-up date.";
   }
 
   return {
