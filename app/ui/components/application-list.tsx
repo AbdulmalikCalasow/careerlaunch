@@ -4,6 +4,7 @@ import {
   type Application,
   type ApplicationStatus,
 } from "../../lib/definitions";
+import FollowUpFlag from "./follow-up-flag";
 
 type ApplicationListProps = {
   applications: Application[];
@@ -75,6 +76,17 @@ export default function ApplicationList({
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
                 Applied: {application.dateApplied}
               </p>
+
+              {/* Show the follow-up date and any urgent flag. */}
+              {application.followUpDate && (
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  Follow up: {application.followUpDate}
+                </p>
+              )}
+              <FollowUpFlag
+                followUpDate={application.followUpDate}
+                status={application.status}
+              />
             </li>
           ))}
         </ul>

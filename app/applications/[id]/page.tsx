@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getApplicationById } from "../../lib/data";
 import DeleteApplicationForm from "../../ui/components/delete-application-form";
 import MarkAppliedButton from "../../ui/components/mark-applied-button";
+import FollowUpFlag from "../../ui/components/follow-up-flag";
 
 // Define the route parameter passed to this page.
 type ApplicationDetailsPageProps = {
@@ -41,6 +42,11 @@ export default async function ApplicationDetailsPage({
         <p className="text-xl text-zinc-600 dark:text-zinc-400">
           {application.company}
         </p>
+        
+        <FollowUpFlag
+          followUpDate={application.followUpDate}
+          status={application.status}
+        />
       </header>
 
       {/* Main actions for this application. */}
@@ -87,6 +93,11 @@ export default async function ApplicationDetailsPage({
         <div>
           <dt className="font-semibold">Date applied</dt>
           <dd>{application.dateApplied}</dd>
+        </div>
+
+        <div>
+          <dt className="font-semibold">Follow-up date</dt>
+          <dd>{application.followUpDate || "Not set"}</dd>
         </div>
 
         <div>
