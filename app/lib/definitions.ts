@@ -19,4 +19,6 @@ export type Application = {
   dateApplied: string;
   notes?: string;
   jobUrl?: string;
+  // Follow-up date as YYYY-MM-DD (optional).
+  followUpDate?: string;
 };

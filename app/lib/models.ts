@@ -16,6 +16,8 @@ interface ApplicationRecord {
   jobUrl: string; 
   createdAt: Date;
   updatedAt: Date;
+  // Optional date to follow up on this application.
+  followUpDate?: Date;
 }
 
 // Define the application schema.
@@ -82,6 +84,12 @@ const applicationSchema = new Schema<ApplicationRecord>(
           value === "" || /^https?:\/\//i.test(value),
         message: "Job URL must start with http:// or https://.",
       },
+    },
+
+    followUpDate: {
+    // Optional: older records simply won't have it.
+      type: Date,
+      required: false,
     },
   },
   {
