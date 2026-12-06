@@ -27,6 +27,24 @@ type SearchResult = {
   error?: string;
 };
 
+// Build a clean "Place, State" label from Adzuna's area list.
+// Example area: ["US", "Virginia", "Arlington County"].
+function formatLocation(location: Record<string, any> | undefined): string {
+  const area: string[] = Array.isArray(location?.area) ? location.area : [];
+
+  // Drop the country (first item) and keep the rest.
+  const parts = area.slice(1);
+
+  // No area data: fall back to Adzuna's own label.
+  if (parts.length === 0) return location?.display_name ?? "";
+
+  // One item means only a state.
+  if (parts.length === 1) return parts[0];
+
+  // Most specific place first, then the state.
+  return `${parts[parts.length - 1]}, ${parts[0]}`;
+}
+
 // Search Adzuna for US jobs. Runs on the server only.
 export async function searchJobs({
   what = "",
@@ -72,7 +90,7 @@ export async function searchJobs({
         id: String(job.id),
         title: job.title ?? "Untitled",
         company: job.company?.display_name ?? "Unknown company",
-        location: job.location?.display_name ?? "",
+        location: formatLocation(job.location),
         description: job.description ?? "",
         url: job.redirect_url ?? "",
         created: job.created ?? "",
