@@ -1,5 +1,9 @@
 import { connectToDatabase } from "./db";
-import type { Application, ApplicationStatus } from "./definitions";
+import {
+  APPLICATION_STATUSES,
+  type Application,
+  type ApplicationStatus,
+} from "./definitions";
 import ApplicationModel from "./models";
 import { isValidObjectId } from "./utils";
 import { getUserId } from "./session";
@@ -155,4 +159,62 @@ export async function getSavedJobUrls(): Promise<string[]> {
     .lean();
 
   return saved.map((application) => application.jobUrl);
+}
+
+// Count the signed-in user's applications for each status.
+export async function getStatusCounts(): Promise<
+  Record<ApplicationStatus, number>
+> {
+  // Start every status at zero so empty statuses still appear.
+  const counts = Object.fromEntries(
+    APPLICATION_STATUSES.map((status) => [status, 0])
+  ) as Record<ApplicationStatus, number>;
+
+  const userId = await getUserId();
+  if (!userId) return counts;
+
+  await connectToDatabase();
+
+  // One count per status. find() style queries cast userId the same way as the rest of this file.
+  const results = await Promise.all(
+    APPLICATION_STATUSES.map((status) =>
+      ApplicationModel.countDocuments({ userId, status })
+    )
+  );
+
+  APPLICATION_STATUSES.forEach((status, index) => {
+    counts[status] = results[index];
+  });
+
+  return counts;
+}
+
+// Get applications that have a follow-up date, soonest first.
+export async function getFollowUpApplications(): Promise<Application[]> {
+  const userId = await getUserId();
+  if (!userId) return [];
+
+  await connectToDatabase();
+
+  const results = await ApplicationModel.find({
+    userId,
+    followUpDate: { $exists: true, $ne: null },
+  })
+    .sort({ followUpDate: 1 })
+    .limit(100)
+    .lean();
+
+  // Same conversion used by the other functions in this file.
+  return results.map((application) => ({
+    id: application._id.toString(),
+    company: application.company,
+    position: application.position,
+    status: application.status,
+    dateApplied: application.dateApplied.toISOString().slice(0, 10),
+    notes: application.notes ?? "",
+    jobUrl: application.jobUrl ?? "",
+    followUpDate: application.followUpDate
+      ? application.followUpDate.toISOString().slice(0, 10)
+      : "",
+  }));
 }
