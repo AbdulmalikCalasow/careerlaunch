@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Default title for the site. The template adds "| CareerLaunch" to every page title.
 export const metadata: Metadata = {
   title: { default: "CareerLaunch", template: "%s | CareerLaunch" },
   description: "Search jobs and track your applications in one place.",
@@ -46,7 +47,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             {/* Links and account info appear only when signed in. */}
             {user && (
               <div className="flex flex-wrap items-center gap-5 text-sm font-medium">
-                                <Link
+                <Link
+                  href="/dashboard"
+                  className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+                >
+                  Dashboard
+                </Link>
+
+                <Link
                   href="/jobs"
                   className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
                 >
@@ -79,8 +87,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 >
                   <button
                     type="submit"
-                    className="rounded-md border border-zinc-300 px-3 py-2 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                  >
+                    className="cursor-pointer rounded-md border border-zinc-300 px-3 py-2 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"                  >
                     Sign out
                   </button>
                 </form>
